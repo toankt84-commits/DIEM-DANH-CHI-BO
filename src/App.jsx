@@ -163,3 +163,11 @@ export default function App() {
         h('input', { type: 'text', placeholder: 'Họ tên ĐV', value: tenDVMoi, onChange: (e) => setTenDVMoi(e.target.value), style: { ...s.inp, marginBottom: 0, fontSize: '15px' } }),
         h('input', { type: 'text', placeholder: 'Số thẻ', value: theDVMoi, onChange: (e) => setTheDVMoi(e.target.value), style: { ...s.inp, marginBottom: 0, fontSize: '15px', width: '120px' } }),
         h('button', { type: 'submit', style: { ...s.btnG, whiteSpace: 'nowrap' } }, '+ Thêm')
+      ),
+      h('form', { onSubmit: taoKyMoi, style: { marginTop: '15px', paddingTop: '12px', borderTop: '1px dashed #ccc', display: 'flex', gap: '6px' } },
+        h('input', { type: 'text', placeholder: 'Tên kỳ mới', value: tenKyMoi, onChange: (e) => setTenKyMoi(e.target.value), style: { ...s.inp, marginBottom: 0, fontSize: '15px' } }),
+        h('button', { type: 'submit', style: { ...s.btnR, width: 'auto', whiteSpace: 'nowrap', fontSize: '15px' } }, 'Mở kỳ mới')
+      )
+    )
+  );
+}
