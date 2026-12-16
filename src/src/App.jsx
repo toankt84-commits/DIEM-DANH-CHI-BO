@@ -24,10 +24,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (user && ky) {
-      kiemTraDD();
-      if (user.is_admin) taiQuanTri();
-    }
+    if (user && ky) { kiemTraDD(); if (user.is_admin) taiQuanTri(); }
   }, [user, ky]);
 
   const taiKy = async () => {
@@ -41,7 +38,7 @@ export default function App() {
     setLoading(true);
     const { data, error } = await supabase.from('dang_vien').select('*').eq('so_the_dang', soThe.trim()).single();
     setLoading(false);
-    if (error || !data) alert('Không tìm thấy Số thẻ Đảng! Vui lòng liên hệ Bí thư.');
+    if (error || !data) alert('Không tìm thấy Số thẻ Đảng!');
     else { setUser(data); localStorage.setItem('dang_vien_user', JSON.stringify(data)); }
   };
 
@@ -59,7 +56,7 @@ export default function App() {
     const { error } = await supabase.from('diem_danh').insert([{ ky_id: ky.id, dang_vien_id: user.id, trang_thai: 'CO_MAT' }]);
     setLoading(false);
     if (!error) { setDaDD(true); if (user.is_admin) taiQuanTri(); }
-    else alert('Đồng chí đã điểm danh kỳ này rồi!');
+    else alert('Đã điểm danh rồi!');
   };
 
   const taiQuanTri = async () => {
@@ -83,7 +80,7 @@ export default function App() {
     if (!tenDVMoi.trim() || !theDVMoi.trim()) return;
     const { error } = await supabase.from('dang_vien').insert([{ ho_ten: tenDVMoi.trim(), so_the_dang: theDVMoi.trim(), chuc_vu: 'Đảng viên', is_admin: false }]);
     if (!error) { setTenDVMoi(''); setTheDVMoi(''); taiQuanTri(); alert('Đã thêm Đảng viên!'); }
-    else alert('Lỗi: Số thẻ Đảng đã tồn tại!');
+    else alert('Số thẻ Đảng đã tồn tại!');
   };
 
   const diemDanhHo = async (id) => {
@@ -163,5 +160,14 @@ export default function App() {
         );
       }),
       h('form', { onSubmit: themDV, style: { marginTop: '20px', paddingTop: '12px', borderTop: '1px dashed #ccc', display: 'flex', gap: '6px' } },
-        h('input', { type: 'text', placeholder: 'Họ tên ĐV mới', value: tenDVMoi, onChange: (e) => setTenDVMoi(e.target.value), style: { ...s.inp, marginBottom: 0, fontSize: '15px' } }),
-        h('input', { type: 'text', placeholder: 'Số thẻ', value: theDVMoi, onChange: (e) => setTheDVMoi(e.target.value), style: { ...s.inp, marginBottom: 0, fontSize: '15px', width: '130px' } }),
+        h('input', { type: 'text', placeholder: 'Họ tên ĐV', value: tenDVMoi, onChange: (e) => setTenDVMoi(e.target.value), style: { ...s.inp, marginBottom: 0, fontSize: '15px' } }),
+        h('input', { type: 'text', placeholder: 'Số thẻ', value: theDVMoi, onChange: (e) => setTheDVMoi(e.target.value), style: { ...s.inp, marginBottom: 0, fontSize: '15px', width: '120px' } }),
+        h('button', { type: 'submit', style: { ...s.btnG, whiteSpace: 'nowrap' } }, '+ Thêm')
+),
+h('form', { onSubmit: taoKyMoi, style: { marginTop: '15px', paddingTop: '12px', borderTop: '1px dashed #ccc', display: 'flex', gap: '6px' } },
+h('input', { type: 'text', placeholder: 'Tên kỳ mới', value: tenKyMoi, onChange: (e) => setTenKyMoi(e.target.value), style: { ...s.inp, marginBottom: 0, fontSize: '15px' } }),
+h('button', { type: 'submit', style: { ...s.btnR, width: 'auto', whiteSpace: 'nowrap', fontSize: '15px' } }, 'Mở kỳ mới')
+)
+)
+);
+}
