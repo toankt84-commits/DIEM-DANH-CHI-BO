@@ -38,7 +38,8 @@ export default function App() {
     setLoading(true);
     const { data, error } = await supabase.from('dang_vien').select('*').eq('so_the_dang', soThe.trim()).single();
     setLoading(false);
-    if (error || !data) alert('Không tìm thấy Số thẻ Đảng!');
+  if (error || !data) alert('Lỗi: ' + (error ? error.message + ' | ' + error.code : 'Rỗng'));
+
     else { setUser(data); localStorage.setItem('dang_vien_user', JSON.stringify(data)); }
   };
 
