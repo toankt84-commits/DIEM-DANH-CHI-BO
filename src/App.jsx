@@ -42,11 +42,12 @@ export default function App() {
 
   const dangNhap = async (e) => {
     e.preventDefault();
-    if (!soThe.trim()) return;
+    const theSach = soThe.replace(/\s+/g, '');
+    if (!theSach) return;
     setLoading(true);
-    const { data, error } = await supabase.from('dang_vien').select('*').eq('so_the_dang', soThe.trim()).single();
+    const { data, error } = await supabase.from('dang_vien').select('*').eq('so_the_dang', theSach).single();
     setLoading(false);
-    if (error || !data) alert('Chi tiết: ' + (error ? error.message : 'Không tìm thấy số thẻ này!'));
+    if (error || !data) alert('Chi tiết lỗi: ' + (error ? error.message : 'Không tìm thấy số thẻ ' + theSach));
     else { setUser(data); localStorage.setItem('dang_vien_user', JSON.stringify(data)); }
   };
 
@@ -59,7 +60,7 @@ export default function App() {
 
   const diemDanh = async (e) => {
     e.preventDefault();
-    if (maPin.trim() !== ky.ma_diem_danh) return alert('Sai mã điểm danh!');
+    if (maPin.replace(/\s+/g, '') !== ky.ma_diem_danh) return alert('Sai mã điểm danh!');
     setLoading(true);
     const { error } = await supabase.from('diem_danh').insert([{ ky_id: ky.id, dang_vien_id: user.id, trang_thai: 'CO_MAT' }]);
     setLoading(false);
@@ -86,7 +87,7 @@ export default function App() {
   const themDV = async (e) => {
     e.preventDefault();
     if (!tenDVMoi.trim() || !theDVMoi.trim()) return;
-    const { error } = await supabase.from('dang_vien').insert([{ ho_ten: tenDVMoi.trim(), so_the_dang: theDVMoi.trim(), chuc_vu: 'Đảng viên', is_admin: false }]);
+    const { error } = await supabase.from('dang_vien').insert([{ ho_ten: tenDVMoi.trim(), so_the_dang: theDVMoi.replace(/\s+/g, ''), chuc_vu: 'Đảng viên', is_admin: false }]);
     if (!error) { setTenDVMoi(''); setTheDVMoi(''); taiQuanTri(); alert('Đã thêm Đảng viên!'); }
     else alert('Số thẻ Đảng đã tồn tại!');
   };
@@ -167,4 +168,3 @@ export default function App() {
              : h('button', { onClick: () => diemDanhHo(dv.id), style: { padding: '5px 10px', fontSize: '12px', borderRadius: '6px', border: '1px solid #ccc', cursor: 'pointer' } }, 'Điểm danh hộ')
         );
       }),
-      h('form', { onSubmit: themDV, style: { marginTop: '20px', paddingTop: '12px', borderTop: '1px dashed #ccc', display: 'flex', gap: '6px' } },
