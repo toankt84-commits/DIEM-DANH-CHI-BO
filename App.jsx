@@ -4,6 +4,17 @@ import * as XLSX from 'xlsx';
 
 const h = React.createElement;
 
+// Hàm định dạng chuẩn giờ Việt Nam (GMT+7)
+const dinhDangGioVN = (chuoiThoiGian) => {
+  if (!chuoiThoiGian) return '';
+  return new Date(chuoiThoiGian).toLocaleTimeString('vi-VN', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit'
+  });
+};
+
 export default function App() {
   const [user, setUser] = useState(null);
   const [soThe, setSoThe] = useState('');
@@ -17,9 +28,19 @@ export default function App() {
   const [theDVMoi, setTheDVMoi] = useState('');
   const [loading, setLoading] = useState(false);
 
+  // Tự động đồng bộ lại tên mới nhất từ Supabase mỗi khi mở app
   useEffect(() => {
     const saved = localStorage.getItem('dang_vien_user');
-    if (saved) setUser(JSON.parse(saved));
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      setUser(parsed);
+      supabase.from('dang_vien').select('*').eq('id', parsed.id).single().then(({ data }) => {
+        if (data) {
+          setUser(data);
+          localStorage.setItem('dang_vien_user', JSON.stringify(data));
+        }
+      });
+    }
     taiKy();
   }, []);
 
@@ -91,7 +112,14 @@ export default function App() {
   const xuatExcel = () => {
     const rows = dsDV.map((dv, i) => {
       const dd = dsDD.find((x) => x.dang_vien_id === dv.id);
-      return { STT: i + 1, 'Họ Tên': dv.ho_ten, 'Số thẻ': dv.so_the_dang, 'Chức vụ': dv.chuc_vu, 'Trạng thái': dd ? 'Có mặt' : 'Vắng', 'Giờ': dd ? new Date(dd.thoi_gian_diem_danh).toLocaleTimeString('vi-VN') : '' };
+      return {
+        STT: i + 1,
+        'Họ Tên': dv.ho_ten,
+        'Số thẻ': dv.so_the_dang,
+        'Chức vụ': dv.chuc_vu,
+        'Trạng thái': dd ? 'Có mặt' : 'Vắng',
+        'Giờ điểm danh': dd ? dinhDangGioVN(dd.thoi_gian_diem_danh) : ''
+      };
     });
     const ws = XLSX.utils.json_to_sheet(rows);
     const wb = XLSX.utils.book_new();
@@ -152,14 +180,7 @@ export default function App() {
         )
       ),
       dsDV.map((dv) => {
-        const coMat = dsDD.some((x) => x.dang_vien_id === dv.id);
+        const banGhi = dsDD.find((x) => x.dang_vien_id === dv.id);
         return h('div', { key: dv.id, style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: '1px solid #eee' } },
           h('div', null, h('b', null, dv.ho_ten), h('div', { style: { fontSize: '12px', color: '#666' } }, 'Thẻ: ' + dv.so_the_dang + ' • ' + dv.chuc_vu)),
-          coMat ? h('span', { style: { color: '#15803d', fontWeight: 'bold', fontSize: '13px', background: '#dcfce7', padding: '3px 8px', borderRadius: '12px' } }, '✓ Có mặt')
-                : h('button', { onClick: () => diemDanhHo(dv.id), style: { padding: '5px 10px', fontSize: '12px', borderRadius: '6px', border: '1px solid #ccc', cursor: 'pointer' } }, 'Điểm danh hộ')
-        );
-      }),
-      h('form', { onSubmit: themDV, style: { marginTop: '20px', paddingTop: '12px', borderTop: '1px dashed #ccc', display: 'flex', gap: '6px' } },
-        h('input', { type: 'text', placeholder: 'Họ tên ĐV', value: tenDVMoi, onChange: (e) => setTenDVMoi(e.target.value), style: { ...s.inp, marginBottom: 0, fontSize: '15px' } }),
-        h('input', { type: 'text', placeholder: 'Số thẻ', value: theDVMoi, onChange: (e) => setTheDVMoi(e.target.value), style: { ...s.inp, marginBottom: 0, fontSize: '15px', width: '120px' } }),
-        h('button', { type: 'submit', style: { ...s.btnG, whiteSpace: 'nowrap' } }, '+ Thêm')
+          banGhi ? h('span', { style: { color: '#15803d', fontWeight: 'bold', fontSize: '13px', background: '#dcfce7', padding: '3px 8px', borderRadius: '12px' } }, '✓ Có mặt (' + dinhDangGioVN(banGhi.thoi_gian_diem_danh) + ')')
