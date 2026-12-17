@@ -4,6 +4,8 @@ import * as XLSX from 'xlsx';
 
 const h = React.createElement;
 
+const gioVN = (t) => t ? new Date(t).toLocaleTimeString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '';
+
 export default function App() {
   const [user, setUser] = useState(null);
   const [soThe, setSoThe] = useState('');
@@ -19,7 +21,13 @@ export default function App() {
 
   useEffect(() => {
     const saved = localStorage.getItem('dang_vien_user');
-    if (saved) setUser(JSON.parse(saved));
+    if (saved) {
+      const p = JSON.parse(saved);
+      setUser(p);
+      supabase.from('dang_vien').select('*').eq('id', p.id).single().then(({ data }) => {
+        if (data) { setUser(data); localStorage.setItem('dang_vien_user', JSON.stringify(data)); }
+      });
+    }
     taiKy();
   }, []);
 
@@ -38,7 +46,7 @@ export default function App() {
     setLoading(true);
     const { data, error } = await supabase.from('dang_vien').select('*').eq('so_the_dang', soThe.trim()).single();
     setLoading(false);
-    if (error || !data) alert('Không tìm thấy Số thẻ Đảng!');
+    if (error || !data) alert('Chi tiết: ' + (error ? error.message : 'Không tìm thấy số thẻ này!'));
     else { setUser(data); localStorage.setItem('dang_vien_user', JSON.stringify(data)); }
   };
 
@@ -91,7 +99,7 @@ export default function App() {
   const xuatExcel = () => {
     const rows = dsDV.map((dv, i) => {
       const dd = dsDD.find((x) => x.dang_vien_id === dv.id);
-      return { STT: i + 1, 'Họ Tên': dv.ho_ten, 'Số thẻ': dv.so_the_dang, 'Chức vụ': dv.chuc_vu, 'Trạng thái': dd ? 'Có mặt' : 'Vắng', 'Giờ': dd ? new Date(dd.thoi_gian_diem_danh).toLocaleTimeString('vi-VN') : '' };
+      return { STT: i + 1, 'Họ Tên': dv.ho_ten, 'Số thẻ': dv.so_the_dang, 'Chức vụ': dv.chuc_vu, 'Trạng thái': dd ? 'Có mặt' : 'Vắng', 'Giờ': dd ? gioVN(dd.thoi_gian_diem_danh) : '' };
     });
     const ws = XLSX.utils.json_to_sheet(rows);
     const wb = XLSX.utils.book_new();
@@ -152,22 +160,11 @@ export default function App() {
         )
       ),
       dsDV.map((dv) => {
-        const coMat = dsDD.some((x) => x.dang_vien_id === dv.id);
+        const bg = dsDD.find((x) => x.dang_vien_id === dv.id);
         return h('div', { key: dv.id, style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: '1px solid #eee' } },
           h('div', null, h('b', null, dv.ho_ten), h('div', { style: { fontSize: '12px', color: '#666' } }, 'Thẻ: ' + dv.so_the_dang + ' • ' + dv.chuc_vu)),
-          coMat ? h('span', { style: { color: '#15803d', fontWeight: 'bold', fontSize: '13px', background: '#dcfce7', padding: '3px 8px', borderRadius: '12px' } }, '✓ Có mặt')
-                : h('button', { onClick: () => diemDanhHo(dv.id), style: { padding: '5px 10px', fontSize: '12px', borderRadius: '6px', border: '1px solid #ccc', cursor: 'pointer' } }, 'Điểm danh hộ')
+          bg ? h('span', { style: { color: '#15803d', fontWeight: 'bold', fontSize: '13px', background: '#dcfce7', padding: '3px 8px', borderRadius: '12px' } }, '✓ Có mặt (' + gioVN(bg.thoi_gian_diem_danh) + ')')
+             : h('button', { onClick: () => diemDanhHo(dv.id), style: { padding: '5px 10px', fontSize: '12px', borderRadius: '6px', border: '1px solid #ccc', cursor: 'pointer' } }, 'Điểm danh hộ')
         );
       }),
       h('form', { onSubmit: themDV, style: { marginTop: '20px', paddingTop: '12px', borderTop: '1px dashed #ccc', display: 'flex', gap: '6px' } },
-        h('input', { type: 'text', placeholder: 'Họ tên ĐV', value: tenDVMoi, onChange: (e) => setTenDVMoi(e.target.value), style: { ...s.inp, marginBottom: 0, fontSize: '15px' } }),
-        h('input', { type: 'text', placeholder: 'Số thẻ', value: theDVMoi, onChange: (e) => setTheDVMoi(e.target.value), style: { ...s.inp, marginBottom: 0, fontSize: '15px', width: '120px' } }),
-        h('button', { type: 'submit', style: { ...s.btnG, whiteSpace: 'nowrap' } }, '+ Thêm')
-      ),
-      h('form', { onSubmit: taoKyMoi, style: { marginTop: '15px', paddingTop: '12px', borderTop: '1px dashed #ccc', display: 'flex', gap: '6px' } },
-        h('input', { type: 'text', placeholder: 'Tên kỳ mới', value: tenKyMoi, onChange: (e) => setTenKyMoi(e.target.value), style: { ...s.inp, marginBottom: 0, fontSize: '15px' } }),
-        h('button', { type: 'submit', style: { ...s.btnR, width: 'auto', whiteSpace: 'nowrap', fontSize: '15px' } }, 'Mở kỳ mới')
-      )
-    )
-  );
-}
